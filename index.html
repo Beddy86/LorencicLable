@@ -283,7 +283,10 @@ async function bildVorbereiten(blob) {
     if (x > 0) push(k - 1); if (x < cw - 1) push(k + 1); if (y > 0) push(k - cw); if (y < chh - 1) push(k + cw);
   }
   og.putImageData(id, 0, 0);
-  return { url: o.toDataURL('image/jpeg', 0.9), w: cw, h: chh };
+  const url = o.toDataURL('image/jpeg', 0.9);
+  for (let k = 0; k < seen.length; k++) if (seen[k]) { p[k * 4] = 255; p[k * 4 + 1] = 230; p[k * 4 + 2] = 0; }   // Variante für gelbe Aktionsetiketten
+  og.putImageData(id, 0, 0);
+  return { url, urlGelb: o.toDataURL('image/jpeg', 0.9), w: cw, h: chh };
 }
 
 async function bildFuer(mat) {
@@ -364,7 +367,7 @@ class Cv {
   rrect(x, y, w, h, r) { this.d.roundedRect(this.ox + x, this.PH - (this.oy + y + h), w, h, r, r, 'S'); }
   stroke(v, lw) { if (Array.isArray(v)) this.d.setDrawColor(v[0] * 255, v[1] * 255, v[2] * 255); else this.d.setDrawColor(v * 255); this.d.setLineWidth(lw); }
   ink(v) { if (Array.isArray(v)) this.d.setTextColor(v[0] * 255, v[1] * 255, v[2] * 255); else this.d.setTextColor(v * 255); }
-  img(im, x, y, w, h) { this.d.addImage(im.url, 'JPEG', this.ox + x, this.PH - (this.oy + y + h), w, h); }
+  img(im, x, y, w, h) { this.d.addImage((this.gelb && im.urlGelb) || im.url, 'JPEG', this.ox + x, this.PH - (this.oy + y + h), w, h); }
   barcode(s, x, y, bw, bh) {
     const codes = code128(s); let px = x; this.d.setFillColor(0);
     for (const c of codes) {
@@ -635,6 +638,8 @@ async function baueEinzel(items, fmt, optA4, rahmen) {
       ox += shl; Wl = W - shl - shr;
     }
     cv.ox = ox; cv.oy = oy;
+    cv.gelb = !!it.aktion;
+    if (cv.gelb) { doc.setFillColor(255, 230, 0); doc.rect(ox, PH - oy - H, Wl, H, 'F'); }      // Aktion: gelber Hintergrund
     if (it.hinweis) { const o = Math.min(inset, 1.0 * MM); cv.stroke([0, 0.27, 0.8], 4); cv.rrect(o, o, Wl - 2 * o, H - 2 * o, 2 * MM); }   // dicker blauer Rahmen
     else if (rahmen) { cv.stroke(0, 1); cv.rrect(inset, inset, Wl - 2 * inset, H - 2 * inset, 2 * MM); }
     const a = { mat: latin(it.mat), text: latin(it.text), platz: latin(it.platz || ''), kat: latin(it.kat || ''), hinweis: latin(it.hinweis || ''), sn: latin(it.sn || ''), extra: latin(it.extra || '') };
@@ -823,6 +828,7 @@ async function erstellen() {
         const ak = AK.get(String(it.mat).toUpperCase());
         const ex = [ak, zus].filter(Boolean).join(' · ');
         if (ex) it.extra = ex;
+        if (ak) it.aktion = true;
       });
       if (sns.length > items.length) snUebrig = sns.length - items.length;
       if (!items.length) { $('res').innerHTML = '<div class="karte fehler"><b>Keine gültigen Artikel gefunden.</b>' + (fehlend.length ? '<p>Nicht in der Liste:</p>' + liste(fehlend) : '') + '</div>'; return; }
