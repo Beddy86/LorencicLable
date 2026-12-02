@@ -104,6 +104,10 @@
     <div id="exbox"><label class="titel" for="zusatz" style="margin-top:14px">Zusatztext auf jedem Etikett (optional, nur Einzeletiketten)</label>
       <input id="zusatz" type="text" maxlength="120" placeholder="z. B. Prüfung 11/2026 oder Eigentum Lorencic" spellcheck="false" autocomplete="off" style="width:100%;font:17px/1.4 system-ui,sans-serif;padding:10px 12px;border:1px solid var(--linie);border-radius:10px">
       <p class="hinweis">Wird fett unten auf jedes Etikett gedruckt (bis zu 3 Zeilen, bei Platzmangel wird die Beschreibung kleiner).</p></div>
+    <div id="akbox"><label class="titel" for="aktion" style="margin-top:14px">Aktionspreise mit Zeitraum (optional, nur Einzeletiketten)</label>
+      <textarea id="aktion" style="min-height:70px" placeholder="Z7976 12,90 01.12.2026 31.12.2026&#10;Z3952 29,90 bis 24.12.2026" spellcheck="false" autocapitalize="characters" autocomplete="off"></textarea>
+      <p class="hinweis">Eine Zeile pro Artikel: Artikelnummer, Aktionspreis, dann Von- und Bis-Datum (oder nur <code>bis</code> und ein Datum). Wird fett als
+        „AKTION 12,90 € · gültig 01.12.–31.12.2026“ unten auf alle Etiketten dieses Artikels gedruckt, in jedem Format.</p></div>
     <div class="optionen">
       <label class="feld voll">Format
         <select id="fmt">
@@ -429,6 +433,26 @@ function regCustom(w, h) {
 }
 
 let EX_CUT = false;
+/* Aktionspreise: je Zeile  Artikel  Preis  [von]  [bis]  ->  Map ARTIKEL -> "AKTION 12,90 € · gültig 01.12.–31.12.2026" */
+function parseAktion(txt) {
+  const m = new Map();
+  for (const zeile of String(txt || '').split(/\n+/)) {
+    const t = zeile.trim(); if (!t) continue;
+    const art = t.split(/[\s;:=]+/)[0].toUpperCase();
+    const rest = t.slice(t.search(/[\s;:=]/) < 0 ? t.length : t.search(/[\s;:=]/)).replace(/(\d{1,2}\.\d{1,2}\.(?:\d{2,4})?)/g, ' ');
+    const pm = rest.match(/(\d+(?:[.,]\d{1,2})?)/);
+    const dates = (t.match(/\d{1,2}\.\d{1,2}\.(?:\d{2,4})?/g) || []).map(d => d.replace(/\.$/, ''));
+    if (!art || !pm) continue;
+    let preis = pm[1].replace('.', ',');
+    if (!/,/.test(preis)) preis += ',00'; else if (/,\d$/.test(preis)) preis += '0';
+    let zeit = '';
+    const nurBis = /\bbis\b/i.test(t) && dates.length === 1;
+    if (dates.length >= 2) zeit = 'gültig ' + dates[0].replace(/\.\d{4}$/, '').replace(/^(\d{1,2}\.\d{1,2})\.$/, '$1') + '.–' + dates[1];
+    else if (dates.length === 1) zeit = nurBis ? 'gültig bis ' + dates[0] : 'gültig ab ' + dates[0];
+    m.set(art, 'AKTION ' + preis + ' €' + (zeit ? ' · ' + zeit : ''));
+  }
+  return m;
+}
 function exLines(cv, a, w, size) { return a.extra ? wrap(cv, a.extra, 'B', size, w).slice(0, 3) : []; }
 function drawExtra(cv, lines, x, y, size) {
   if (!lines.length) return;
@@ -793,7 +817,13 @@ async function erstellen() {
         for (let i = 0; i < n; i++) items.push({ ...a });
       }
       const zus = $('zusatz').value.trim();
-      items.forEach((it, i) => { if (sns[i]) it.sn = sns[i]; if (zus) it.extra = zus; });
+      const AK = parseAktion($('aktion').value);
+      items.forEach((it, i) => {
+        if (sns[i]) it.sn = sns[i];
+        const ak = AK.get(String(it.mat).toUpperCase());
+        const ex = [ak, zus].filter(Boolean).join(' · ');
+        if (ex) it.extra = ex;
+      });
       if (sns.length > items.length) snUebrig = sns.length - items.length;
       if (!items.length) { $('res').innerHTML = '<div class="karte fehler"><b>Keine gültigen Artikel gefunden.</b>' + (fehlend.length ? '<p>Nicht in der Liste:</p>' + liste(fehlend) : '') + '</div>'; return; }
       if (nurFoto) {
@@ -1181,7 +1211,7 @@ ladeDaten();
 $('art_typ').addEventListener('change', () => {
   const sm = $('art_typ').value.startsWith('sammel');
   $('art_hint').textContent = sm ? '*10 = Menge 10 Stk wird auf dem Sammeletikett angezeigt (keine Mehrfach-Etiketten)' : '*3 = 3 Etiketten desselben Artikels';
-  $('snbox').hidden = sm; $('exbox').hidden = sm;
+  $('snbox').hidden = sm; $('exbox').hidden = sm; $('akbox').hidden = sm;
   $('art').placeholder = sm ? 'Z100*10 Z101*5\nZ200*8 Z201' : $('art').dataset.ph;
 });
 </script>
