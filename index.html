@@ -106,8 +106,8 @@
       <p class="hinweis">Wird fett unten auf jedes Etikett gedruckt (bis zu 3 Zeilen, bei Platzmangel wird die Beschreibung kleiner).</p></div>
     <div id="akbox"><label class="titel" for="aktion" style="margin-top:14px">Aktionspreise mit Zeitraum (optional, nur Einzeletiketten)</label>
       <textarea id="aktion" style="min-height:70px" placeholder="Z7976 12,90 01.12.2026 31.12.2026&#10;Z3952 29,90 bis 24.12.2026" spellcheck="false" autocapitalize="characters" autocomplete="off"></textarea>
-      <p class="hinweis">Eine Zeile pro Artikel: Artikelnummer, Aktionspreis, dann Von- und Bis-Datum (oder nur <code>bis</code> und ein Datum). Wird fett als
-        „AKTION 12,90 € · gültig 01.12.–31.12.2026“ unten auf alle Etiketten dieses Artikels gedruckt, in jedem Format.</p></div>
+      <p class="hinweis">Eine Zeile pro Artikel: Artikelnummer, Aktionspreis (netto), dann Von- und Bis-Datum (oder nur <code>bis</code> und ein Datum). Wird fett als
+        „AKTION 12,90 € netto · gültig 01.12.–31.12.2026“ (Preise gelten als Nettopreise) unten auf alle Etiketten dieses Artikels gedruckt, in jedem Format.</p></div>
     <div class="optionen">
       <label class="feld voll">Format
         <select id="fmt">
@@ -452,7 +452,7 @@ function parseAktion(txt) {
     const nurBis = /\bbis\b/i.test(t) && dates.length === 1;
     if (dates.length >= 2) zeit = 'gültig ' + dates[0].replace(/\.\d{4}$/, '').replace(/^(\d{1,2}\.\d{1,2})\.$/, '$1') + '.–' + dates[1];
     else if (dates.length === 1) zeit = nurBis ? 'gültig bis ' + dates[0] : 'gültig ab ' + dates[0];
-    m.set(art, 'AKTION ' + preis + ' €' + (zeit ? ' · ' + zeit : ''));
+    m.set(art, 'AKTION ' + preis + ' € netto' + (zeit ? ' · ' + zeit : ''));
   }
   return m;
 }
