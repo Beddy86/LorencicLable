@@ -641,7 +641,7 @@ async function baueEinzel(items, fmt, optA4, rahmen) {
     cv.gelb = !!it.aktion;
     if (cv.gelb) { doc.setFillColor(255, 230, 0); doc.rect(ox, PH - oy - H, Wl, H, 'F'); }      // Aktion: gelber Hintergrund
     if (it.hinweis) { const o = Math.min(inset, 1.0 * MM); cv.stroke([0, 0.27, 0.8], 4); cv.rrect(o, o, Wl - 2 * o, H - 2 * o, 2 * MM); }   // dicker blauer Rahmen
-    else if (rahmen) { cv.stroke(0, 1); cv.rrect(inset, inset, Wl - 2 * inset, H - 2 * inset, 2 * MM); }
+    else if (rahmen && !BOGEN.has(fmt)) { cv.stroke(0, 1); cv.rrect(inset, inset, Wl - 2 * inset, H - 2 * inset, 2 * MM); }
     const a = { mat: latin(it.mat), text: latin(it.text), platz: latin(it.platz || ''), kat: latin(it.kat || ''), hinweis: latin(it.hinweis || ''), sn: latin(it.sn || ''), extra: latin(it.extra || '') };
     drawLabel(cv, a, it.im, Wl, H, fmt);
   }
