@@ -104,6 +104,11 @@
     <div id="exbox"><label class="titel" for="zusatz" style="margin-top:14px">Zusatztext auf jedem Etikett (optional, nur Einzeletiketten)</label>
       <input id="zusatz" type="text" maxlength="120" placeholder="z. B. Prüfung 11/2026 oder Eigentum Lorencic" spellcheck="false" autocomplete="off" style="width:100%;font:17px/1.4 system-ui,sans-serif;padding:10px 12px;border:1px solid var(--linie);border-radius:10px">
       <p class="hinweis">Wird fett unten auf jedes Etikett gedruckt (bis zu 3 Zeilen, bei Platzmangel wird die Beschreibung kleiner).</p></div>
+    <div id="enbox"><label class="titel" for="sammelnr" style="margin-top:14px">Sammelnummern / eigene Nummern (optional)</label>
+      <textarea id="sammelnr" style="min-height:70px" placeholder="ZSAMMEL1; Arbeitshose Gr. 46-62; Regal A3&#10;ZLO-ACTAS*5; Bundjacke ACTAS" spellcheck="false" autocapitalize="characters" autocomplete="off"></textarea>
+      <p class="hinweis">Für Nummern, die nicht in der Artikelliste stehen: eine Zeile je Etikett mit <code>Nummer; Bezeichnung; Lagerplatz</code> (Lagerplatz optional, <code>*3</code> hinter der Nummer = dreimal).
+        Diese Etiketten werden automatisch zusätzlich zu den Artikeln oben gedruckt, mit Strichcode, Nummer, Bezeichnung und Lagerplatz. Die Eingabe bleibt im Browser gespeichert.
+        Ein Foto kann über „Eigene Fotos“ zugeordnet werden (Dateiname = Nummer).</p></div>
     <div id="akbox"><label class="titel" for="aktion" style="margin-top:14px">Aktionspreise mit Zeitraum (optional, nur Einzeletiketten)</label>
       <textarea id="aktion" style="min-height:70px" placeholder="Z7976 12,90 01.12.2026 31.12.2026&#10;Z3952 29,90 bis 24.12.2026" spellcheck="false" autocapitalize="characters" autocomplete="off"></textarea>
       <p class="hinweis">Eine Zeile pro Artikel: Artikelnummer, Aktionspreis (netto), dann Von- und Bis-Datum (oder nur <code>bis</code> und ein Datum). Wird fett als
@@ -776,6 +781,22 @@ async function mitFotos(items, fortschritt) {
   await Promise.all(Array.from({ length: 6 }, worker));
 }
 
+
+try { $('sammelnr').value = localStorage.getItem('eigene-nummern') || ''; } catch (e) {}
+let EIGEN_PLATZ = false;
+function eigeneNummern() {            /* Sammelnummern: Zeilen "Nummer[*n]; Bezeichnung; Lagerplatz" */
+  const out = [];
+  for (const line of $('sammelnr').value.split(/\r?\n/)) {
+    const p = line.split(/[;\t]/).map(x => x.trim()); if (!p[0]) continue;
+    const m = p[0].match(/^(\S+?)(?:\*(\d+))?$/); if (!m) continue;
+    const nr = m[1], up = nr.toUpperCase();
+    LOOKUP.set(up, [nr, p[1] || '', '', '']);
+    if (p[2]) { PLATZMAP.set(up, p[2]); EIGEN_PLATZ = true; }
+    out.push(nr + (m[2] ? '*' + m[2] : ''));
+  }
+  try { localStorage.setItem('eigene-nummern', $('sammelnr').value); } catch (e) {}
+  return out.join(' ');
+}
 async function erstellen() {
   const btn = $('go'); btn.disabled = true; letztesPdf = null;
   try {
@@ -786,7 +807,8 @@ async function erstellen() {
       if (!(w >= 20 && w <= 400 && h >= 20 && h <= 400)) { $('res').innerHTML = '<div class="karte fehler"><b>Die Abmessungen müssen zwischen 20 und 400 mm liegen.</b></div>'; return; }
       regCustom(w, h);
     }
-    SHOW_PLATZ = $('platz').value === '1'; SHOW_KATALOG = $('katalog').value === '1';
+    const eigenTok = eigeneNummern(), artText = $('art').value + ' ' + eigenTok;
+    SHOW_PLATZ = $('platz').value === '1' || EIGEN_PLATZ; SHOW_KATALOG = $('katalog').value === '1';
     const dr = parseFloat($('rand').value); DRUCKERRAND = isFinite(dr) ? dr : 6;
     const rahmen = $('rahmen').value === '1', nurFoto = $('fotos').value === 'nur', sammel = $('art_typ').value.startsWith('sammel');
     const fehlend = [], ohneFoto = [], uebersprungen = [];
@@ -795,7 +817,7 @@ async function erstellen() {
 
     if (sammel) {
       const groups = [];
-      for (const line of $('art').value.split(/\r?\n/)) {
+      for (const line of artText.split(/\r?\n/)) {
         const toks = parseTokens(line); if (!toks.length) continue;
         const items = [];
         for (const [t, n, p, expl] of toks) { const a = artikel(t, p); if (a) { if (expl) a.menge = n; items.push(a); } else fehlend.push(t); }
@@ -814,7 +836,7 @@ async function erstellen() {
     } else {
       let items = [];
       const sns = $('sn').value.split(/[\s,;]+/).filter(Boolean);
-      const toks = parseTokens($('art').value);
+      const toks = parseTokens(artText);
       for (const [t, n0, p, expl] of toks) {
         const a = artikel(t, p);
         if (!a) { fehlend.push(t); continue; }
