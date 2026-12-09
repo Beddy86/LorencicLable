@@ -105,8 +105,8 @@
       <input id="zusatz" type="text" maxlength="120" placeholder="z. B. Prüfung 11/2026 oder Eigentum Lorencic" spellcheck="false" autocomplete="off" style="width:100%;font:17px/1.4 system-ui,sans-serif;padding:10px 12px;border:1px solid var(--linie);border-radius:10px">
       <p class="hinweis">Wird fett unten auf jedes Etikett gedruckt (bis zu 3 Zeilen, bei Platzmangel wird die Beschreibung kleiner).</p></div>
     <div id="enbox"><label class="titel" for="sammelnr" style="margin-top:14px">Sammelnummern / eigene Nummern (optional)</label>
-      <textarea id="sammelnr" style="min-height:70px" placeholder="ZSAMMEL1; Arbeitshose Gr. 46-62; Regal A3&#10;ZLO-ACTAS*5; Bundjacke ACTAS" spellcheck="false" autocapitalize="characters" autocomplete="off"></textarea>
-      <p class="hinweis">Für Nummern, die nicht in der Artikelliste stehen: eine Zeile je Etikett mit <code>Nummer; Bezeichnung; Lagerplatz</code> (Lagerplatz optional, <code>*3</code> hinter der Nummer = dreimal).
+      <textarea id="sammelnr" style="min-height:70px" placeholder="Z_PROFIL; Putzleiste 19mm WDVS; Regal A3; DORMIC; 1522602619; 25 Sta&#10;ZLO-ACTAS*5; Bundjacke ACTAS" spellcheck="false" autocapitalize="characters" autocomplete="off"></textarea>
+      <p class="hinweis">Für Nummern, die nicht in der Artikelliste stehen: eine Zeile je Etikett mit <code>Nummer; Bezeichnung; Lagerplatz; Kunde; Auftrag; Menge</code> (alles ab Lagerplatz optional, leere Felder mit <code>;;</code> überspringen, <code>*3</code> hinter der Nummer = dreimal).
         Diese Etiketten werden automatisch zusätzlich zu den Artikeln oben gedruckt, mit Strichcode, Nummer, Bezeichnung und Lagerplatz. Die Eingabe bleibt im Browser gespeichert.
         Ein Foto kann über „Eigene Fotos“ zugeordnet werden (Dateiname = Nummer).</p></div>
     <div id="akbox"><label class="titel" for="aktion" style="margin-top:14px">Aktionspreise mit Zeitraum (optional, nur Einzeletiketten)</label>
@@ -783,7 +783,7 @@ async function mitFotos(items, fortschritt) {
 
 
 try { $('sammelnr').value = localStorage.getItem('eigene-nummern') || ''; } catch (e) {}
-let EIGEN_PLATZ = false;
+let EIGEN_PLATZ = false; const EIGEN_EXTRA = new Map();
 function eigeneNummern() {            /* Sammelnummern: Zeilen "Nummer[*n]; Bezeichnung; Lagerplatz" */
   const out = [];
   for (const line of $('sammelnr').value.split(/\r?\n/)) {
@@ -791,6 +791,8 @@ function eigeneNummern() {            /* Sammelnummern: Zeilen "Nummer[*n]; Beze
     const m = p[0].match(/^(\S+?)(?:\*(\d+))?$/); if (!m) continue;
     const nr = m[1], up = nr.toUpperCase();
     LOOKUP.set(up, [nr, p[1] || '', '', '']);
+    const zus = [p[3] && 'Kunde: ' + p[3], p[4] && 'Auftrag: ' + p[4], p[5] && 'Menge: ' + p[5]].filter(Boolean).join(' · ');
+    if (zus) EIGEN_EXTRA.set(up, zus); else EIGEN_EXTRA.delete(up);
     if (p[2]) { PLATZMAP.set(up, p[2]); EIGEN_PLATZ = true; }
     out.push(nr + (m[2] ? '*' + m[2] : ''));
   }
@@ -848,7 +850,7 @@ async function erstellen() {
       items.forEach((it, i) => {
         if (sns[i]) it.sn = sns[i];
         const ak = AK.get(String(it.mat).toUpperCase());
-        const ex = [ak, zus].filter(Boolean).join(' · ');
+        const ex = [EIGEN_EXTRA.get(String(it.mat).toUpperCase()), ak, zus].filter(Boolean).join(' · ');
         if (ex) it.extra = ex;
         if (ak) it.aktion = true;
       });
