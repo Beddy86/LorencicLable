@@ -502,13 +502,13 @@ function drawBreit(cv, a, im, W, H, p) {
   const barH = a.sammel ? 0 : p.bar_h * MM;
   const bw = Math.min(w / barcodeModules(material), 1.0 * MM);
   if (!a.sammel) cv.barcode(material, x, top - barH, bw, barH);
-  const size = fitFont(cv, material, 'B', p.num_max, w);
+  const size = fitFont(cv, material, 'B', (a.extra && H < 50 * MM) ? Math.max(p.num_min, p.num_max * 0.7) : p.num_max, w);
   const gap = p.M >= 4 ? 3 * MM : 2 * MM;
   const base = top - barH - gap - size * 0.72;
   cv.ink(0); cv.font('B', size); cv.str(material, x, base);
   const y0 = base - gap;
   let [platz, kat] = footerOf(a);
-  if ((platz || kat) && (y0 - M - (a.sn ? 8 * MM : 0) - (a.extra ? 6 * MM : 0) - p.platz * 1.5) < p.desc_min * 1.3) platz = kat = '';
+  if ((platz || kat) && (y0 - M - (a.sn ? 8 * MM : 0) - (a.extra ? 4 * MM : 0) - p.platz * 1.5) < p.desc_min * 1.3) platz = kat = '';
   const snBarH = a.sn ? Math.max(6 * MM, 0.45 * p.bar_h * MM) : 0, snH = a.sn ? snBarH + 2 * MM : 0;
   const platH = (platz || kat) ? p.platz * 1.5 : 0;
   let exSize = Math.min(Math.max(8, p.desc_max), 13), exL = exLines(cv, a, w, exSize);
