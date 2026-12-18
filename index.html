@@ -363,7 +363,7 @@ function barcodeModules(s) {
 
 /* ------------------------------------------------------------ Zeichenfläche (wie reportlab: Ursprung unten links, pt) */
 const WIN = new Set([0x20AC, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x017D, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x017E, 0x0178]);
-const latin = t => Array.from(String(t).replace(/²/g, '2').replace(/³/g, '3')).map(ch => { const c = ch.codePointAt(0); return (c < 256 || WIN.has(c)) ? ch : '?'; }).join('');
+const latin = t => Array.from(String(t).replace(/[µμ]/g, 'u').replace(/²/g, '2').replace(/³/g, '3')).map(ch => { const c = ch.codePointAt(0); return (c < 256 || WIN.has(c)) ? ch : '?'; }).join('');
 
 class Cv {
   constructor(doc, PH) { this.d = doc; this.PH = PH; this.ox = 0; this.oy = 0; }
@@ -465,14 +465,15 @@ function parseAktion(txt) {
   return m;
 }
 function exLines(cv, a, w, size) {
-  const z = (a.auslauf ? ['AUSLAUF'] : []).concat(a.penner ? ['PENNER'] : []).concat(a.zeilen || []).flatMap(t => wrap(cv, t, 'B', size, w)).slice(0, 4);
+  const z = (a.auslauf && a.penner ? ['AUSLAUF   PENNER'] : a.auslauf ? ['AUSLAUF'] : a.penner ? ['PENNER'] : []).concat(a.zeilen || []).flatMap(t => wrap(cv, t, 'B', size, w)).slice(0, 4);
   return z.concat(a.extra ? wrap(cv, a.extra, 'B', size, w).slice(0, 3) : []);
 }
 function drawExtra(cv, lines, x, y, size) {
   if (!lines.length) return;
   cv.ink(0); cv.font('B', size);
   let yy = y + (lines.length - 1) * size * 1.15 + size * 0.25;
-  for (let i = 0; i < lines.length; i++) { { const fl = (cv.auslauf ? [[0, 0.27, 0.8]] : []).concat(cv.penner ? [[0.85, 0, 0]] : []); cv.ink(i < fl.length ? fl[i] : 0); } cv.str(lines[i], x, yy); yy -= size * 1.15; }
+  for (let i = 0; i < lines.length; i++) { if (i === 0 && cv.auslauf && cv.penner) { cv.ink([0, 0.27, 0.8]); cv.str('AUSLAUF', x, yy); cv.ink([0.85, 0, 0]); cv.str('PENNER', x + cv.sw('AUSLAUF   ', 'B', size), yy); yy -= size * 1.15; continue; }
+    cv.ink(i === 0 && cv.auslauf ? [0, 0.27, 0.8] : i === 0 && cv.penner ? [0.85, 0, 0] : 0); cv.str(lines[i], x, yy); yy -= size * 1.15; }
   cv.ink(0);
 }
 function drawSN(cv, a, x, y, w, barH, fs) {          // Seriennummer: Strichcode links, Text rechts daneben
