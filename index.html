@@ -106,6 +106,7 @@
       <p class="hinweis">Wird fett unten auf jedes Etikett gedruckt (bis zu 3 Zeilen, bei Platzmangel wird die Beschreibung kleiner).</p></div>
     <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:17px"><input type="checkbox" id="auslauf" style="width:22px;height:22px"> Auslaufartikel: blauer Rahmen und „AUSLAUF“ in Blau</label>
     <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:17px"><input type="checkbox" id="penner" style="width:22px;height:22px"> Penner: roter Rahmen und „PENNER“ in Rot</label>
+    <p class="hinweis">Nur für einzelne Artikel: <code>!A</code> hinter die Nummer schreiben = Auslauf (blau), <code>!P</code> = Penner (rot), <code>!AP</code> = beides. Beispiel: <code>Z123!A Z456*3@PFT_1!P Z789</code></p>
     <div id="enbox"><label class="titel" for="sammelnr" style="margin-top:14px">Sammelnummern / eigene Nummern (optional)</label>
       <textarea id="sammelnr" style="min-height:70px" placeholder="Z_PROFIL; Putzleiste 19mm WDVS; Regal A3; DORMIC; 1522602619; 25 Sta&#10;ZLO-ACTAS*5; Bundjacke ACTAS" spellcheck="false" autocapitalize="characters" autocomplete="off"></textarea>
       <p class="hinweis">Für Nummern, die nicht in der Artikelliste stehen: eine Zeile je Etikett mit <code>Nummer; Bezeichnung; Lagerplatz; Kunde; Auftrag; Menge</code> (alles ab Lagerplatz optional, leere Felder mit <code>;;</code> überspringen, <code>*3</code> hinter der Nummer = dreimal).
@@ -817,7 +818,11 @@ async function erstellen() {
       if (!(w >= 20 && w <= 400 && h >= 20 && h <= 400)) { $('res').innerHTML = '<div class="karte fehler"><b>Die Abmessungen müssen zwischen 20 und 400 mm liegen.</b></div>'; return; }
       regCustom(w, h);
     }
-    const eigenTok = eigeneNummern(), artText = $('art').value + ' ' + eigenTok;
+    const eigenTok = eigeneNummern(), FLAG = new Map();
+    const artText = ($('art').value + ' ' + eigenTok).replace(/(\S+?)!([APap]+)(?=[\s,;]|$)/g, (m0, t, f) => {   // Suffix !A = Auslauf, !P = Penner (je Artikel)
+      const k = t.split(/[*@]/)[0].toUpperCase(), o = FLAG.get(k) || {};
+      if (/a/i.test(f)) o.a = true; if (/p/i.test(f)) o.p = true; FLAG.set(k, o); return t;
+    });
     SHOW_PLATZ = $('platz').value === '1' || EIGEN_PLATZ; SHOW_KATALOG = $('katalog').value === '1';
     const dr = parseFloat($('rand').value); DRUCKERRAND = isFinite(dr) ? dr : 6;
     const rahmen = $('rahmen').value === '1', nurFoto = $('fotos').value === 'nur', sammel = $('art_typ').value.startsWith('sammel');
@@ -858,7 +863,9 @@ async function erstellen() {
       items.forEach((it, i) => {
         if (sns[i]) it.sn = sns[i];
         const ak = AK.get(String(it.mat).toUpperCase());
-        if ($('auslauf').checked) it.auslauf = true;
+        const fl = FLAG.get(String(it.mat).toUpperCase()) || {};
+        if ($('auslauf').checked || fl.a) it.auslauf = true;
+        if (fl.p) it.penner = true;
         if ($('penner').checked) it.penner = true;
         const up = String(it.mat).toUpperCase(); if (EIGEN_NR.has(up)) { it.sammel = true; it.zeilen = EIGEN_EXTRA.get(up) || []; }
         const ex = [ak, zus].filter(Boolean).join(' · ');
