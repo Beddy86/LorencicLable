@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inventur Fortschritt</title>
@@ -140,7 +139,7 @@ td{padding:.45em .8em;border-top:1px solid #1d2b3c} td.b{max-width:42ch;overflow
 const DATA={
   stand:"18.12.2026, 22:15 Uhr",
   lagerorte:[["1101", "VK Verkaufsraum", 2313, 399],["1102", "VK Büro, ID", 101, 98],["1201", "Hochregal 1", 189, 179],["1301", "Lager Profile", 139, 136],["1401", "Überlager 1", 58, 58],["1402", "Lager Protektor", 14, 14],["1403", "Lager Gewebe", 7, 7],["1404", "Warmlager", 19, 19],["1405", "Überlager 2", 30, 30],["1406", "Überlager 3", 16, 15],["1901", "Werkstatt 1", 918, 271],["1902", "Werkstatt 2", 30, 3],["1903", "Werkstatt 3", 54, 53],["5101", "Mietgeräte", 59, 57],["F101", "Außenlager 1", 74, 59],["F102", "Außenlager 2", 17, 3],["F103", "Außenlager 3", 74, 57]],
-  diff:{"1101": [253, 200, 53], "1102": [1, 0, 1], "1201": [61, 46, 15], "1301": [39, 23, 16], "1401": [12, 5, 7], "1402": [2, 2, 0], "1403": [3, 2, 1], "1404": [4, 4, 0], "1405": [11, 6, 5], "1406": [1, 0, 1], "1901": [29, 16, 13], "1903": [5, 4, 1], "5101": [1, 1, 0], "F101": [19, 13, 6], "F103": [10, 2, 8]},  /* je Lagerort: Zeilen mit Differenz, davon zu wenig, zu viel, Wert zu wenig, Wert zu viel (EUR); wird bei 100 % angezeigt */
+  diff:{"1101": [253, 200, 53, 0, 0], "1102": [1, 0, 1, 0, 0], "1201": [61, 46, 15, 0, 0], "1301": [39, 23, 16, 0, 0], "1401": [12, 5, 7, 0, 0], "1402": [2, 2, 0, 0, 0], "1403": [3, 2, 1, 0, 0], "1404": [4, 4, 0, 0, 0], "1405": [11, 6, 5, 0, 0], "1406": [1, 0, 1, 0, 0], "1901": [29, 16, 13, 0, 0], "1903": [5, 4, 1, 0, 0], "5101": [1, 1, 0, 0, 0], "F101": [19, 13, 6, 0, 0], "F103": [10, 2, 8, 0, 0]},  /* je Lagerort: Zeilen mit Differenz, davon zu wenig, zu viel, Wert zu wenig, Wert zu viel (EUR); wird bei 100 % angezeigt */
   verlauf:[["Do 13:45",22.9],["Do 15:45",25.4],["Fr 09:30",28.8],["Fr 12:15",35.1],["Fr 14:00",35.4],["Fr 22:15",35.5]]
 };
 
@@ -170,7 +169,7 @@ const DETAILFN=(function(){
     cur=id; const dt=DETAIL[id]||{d:[],o:[],v:[]}; $("dq").value="";
     const mi=dt.d.reduce((a,r)=>a+(r[7]<0?r[7]:0),0), pl=dt.d.reduce((a,r)=>a+(r[7]>0?r[7]:0),0), of=dt.o.reduce((a,r)=>a+(r[5]||0),0);
     $("dt").innerHTML=id+' <span>'+name.replace(/</g,"&lt;")+'</span>';
-    $("ds").textContent=dt.d.length+" Differenzen ("+dt.d.filter(r=>r[6]<0).length+" zu wenig / "+dt.d.filter(r=>r[6]>0).length+" zu viel) · "+dt.o.length+" Artikel noch offen";
+    $("ds").textContent=dt.d.length+" Differenzen · "+dt.o.length+" Artikel noch offen";
     $("t1").textContent="Differenzen ("+dt.d.length+")"; $("t2").textContent="Noch offen ("+dt.o.length+")"; $("t3").textContent="Mögliche Vertauscher ("+(dt.v||[]).length+")";
     $("ov").classList.add("on"); setTab(dt.d.length||!dt.o.length?"d":"o"); idle();
   }
