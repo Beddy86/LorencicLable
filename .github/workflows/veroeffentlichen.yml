@@ -43,6 +43,8 @@ jobs:
           mkdir -p _site
           cp index.html manifest.json *.png liste.json _site/
           cp -r fotos _site/fotos
+          # Inventur-Fortschrittstafel (befristet bis 31.12.2026)
+          if [ -d inventur-board ]; then cp -r inventur-board _site/inventur-board; fi
           python3 tools/build_web_data.py data/preisliste_artikel.csv --bilder data/bilder --out _site
 
       - name: Prüfen
