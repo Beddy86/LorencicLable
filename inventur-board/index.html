@@ -46,7 +46,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font-b);overflow:h
 .facts{display:grid;gap:clamp(8px,1.6vh,20px)}
 .fact .n{font-family:var(--font-d);font-weight:700;font-size:clamp(30px,7vh,88px);line-height:1;font-variant-numeric:tabular-nums}
 .fact .t{font-size:clamp(12px,1.9vh,22px);color:var(--muted)}
-.fact.open .n{color:var(--accent)} .fact.ok .n{color:var(--done)}
+.fact.dif .n{color:#ff6b6b} .fact.open .n{color:var(--accent)} .fact.ok .n{color:var(--done)}
 .help{display:flex;align-items:center;gap:clamp(10px,1.4vw,24px);border-color:#5a3a16;background:linear-gradient(90deg,#2a1d10,var(--panel))}
 .help h2{margin:0;font-family:var(--font-d);font-size:clamp(16px,3vh,34px);text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
 .help ol{list-style:none;margin:.3em 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.3em 1.4em;font-size:clamp(13px,2.2vh,26px)}
@@ -120,6 +120,7 @@ td{padding:.45em .8em;border-top:1px solid #1d2b3c} td.b{max-width:42ch;overflow
         <div class="facts">
           <div class="fact ok"><div class="n" id="done"></div><div class="t">Positionen gezählt</div></div>
           <div class="fact open"><div class="n" id="open"></div><div class="t">noch zu zählen</div></div>
+          <div class="fact dif"><div class="n" id="dsum"></div><div class="t" id="dsumt">Differenzen gesamt</div></div>
         </div>
       </div>
       <div class="card help" id="help"></div>
@@ -185,6 +186,8 @@ const DETAILFN=(function(){
   $("stand").innerHTML="Stand<br><b>"+DATA.stand+"</b>";
   $("pct").innerHTML=pf(total).replace(".",",")+"<small>%</small>";
   $("done").textContent=nf.format(gez); $("open").textContent=nf.format(pos-gez);
+  {const D=Object.values(DATA.diff||{}),S=i=>D.reduce((a,v)=>a+v[i],0);$("dsum").textContent=nf.format(S(0));
+   $("dsumt").textContent="Differenzen gesamt · "+nf.format(S(1))+" zu wenig · "+nf.format(S(2))+" zu viel";}
   const R=86,C=2*Math.PI*R,arc=$("arc");
   arc.style.strokeDasharray=C; arc.style.strokeDashoffset=C*(1-total/100); arc.style.setProperty("--full",C);
   const top=[...L].sort((a,b)=>b.open-a.open).filter(x=>x.open>0).slice(0,3);
