@@ -3,7 +3,7 @@
  "short_name": "Etiketten",
  "start_url": "./",
  "scope": "./",
- "display": "minimal-ui",
+ "display": "standalone",
  "background_color": "#ffffff",
  "theme_color": "#d71920",
  "icons": [

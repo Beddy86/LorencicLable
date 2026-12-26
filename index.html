@@ -5,6 +5,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <meta name="apple-mobile-web-app-title" content="Etiketten">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#d71920">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -106,6 +109,7 @@
       <p class="hinweis">Wird fett unten auf jedes Etikett gedruckt (bis zu 3 Zeilen, bei Platzmangel wird die Beschreibung kleiner).</p></div>
     <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:17px"><input type="checkbox" id="auslauf" style="width:22px;height:22px"> Auslaufartikel: blauer Rahmen und „AUSLAUF“ in Blau</label>
     <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:17px"><input type="checkbox" id="penner" style="width:22px;height:22px"> Penner: roter Rahmen und „PENNER“ in Rot</label>
+    <p style="margin:14px 0"><button type="button" id="offbtn" onclick="offlinePaket()" style="padding:10px 14px;font-size:16px">Fotos offline speichern (ca. 80 MB)</button></p>
     <p class="hinweis">Nur für einzelne Artikel: <code>!A</code> hinter die Nummer schreiben = Auslauf (blau), <code>!P</code> = Penner (rot), <code>!AP</code> = beides. Beispiel: <code>Z123!A Z456*3@PFT_1!P Z789</code></p>
     <div id="enbox"><label class="titel" for="sammelnr" style="margin-top:14px">Sammelnummern / eigene Nummern (optional)</label>
       <textarea id="sammelnr" style="min-height:70px" placeholder="Z_PROFIL; Putzleiste 19mm WDVS; Regal A3; DORMIC; 1522602619; 25 Sta&#10;ZLO-ACTAS*5; Bundjacke ACTAS" spellcheck="false" autocapitalize="characters" autocomplete="off"></textarea>
@@ -1263,5 +1267,16 @@ $('art_typ').addEventListener('change', () => {
   $('snbox').hidden = sm; $('exbox').hidden = sm; $('akbox').hidden = sm;
   $('art').placeholder = sm ? 'Z100*10 Z101*5\nZ200*8 Z201' : $('art').dataset.ph;
 });
+</script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+async function offlinePaket() {   // alle Fotopakete einmal laden -> danach auch ohne Netz mit Fotos
+  const b = $('offbtn'); b.disabled = true;
+  try {
+    const idx = await (await fetch('fotos/index.json')).json(), packs = [...new Set(Object.values(idx).map(v => v[0]))];
+    for (let i = 0; i < packs.length; i++) { b.textContent = 'Lade Fotos ' + (i + 1) + '/' + packs.length + ' …'; await fetch('fotos/p' + String(packs[i]).padStart(3, '0') + '.txt'); }
+    b.textContent = 'Offline-Fotos gespeichert ✓';
+  } catch (e) { b.textContent = 'Fehler – nochmal versuchen'; b.disabled = false; }
+}
 </script>
 </body></html>
